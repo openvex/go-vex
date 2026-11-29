@@ -26,7 +26,7 @@ jobs:
       id-token: write # needed for keyless signing
       contents: read
       actions: read # needed to download the SLSA source provenance
-    uses: carabiner-labs/actions/.github/workflows/osps-compliance.yaml@59b96aa9dfd2435a5b22a87ebee6e8b8b1eb1d49 # main
+    uses: policylabs/actions/.github/workflows/osps-baseline.yaml@80f12faf9f08be257698605d8ea91d9e2e79c24b # main
     with:
       branch: main
       slsa-source-workflow: SLSA Source
