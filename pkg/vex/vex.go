@@ -435,6 +435,8 @@ func ContextLocator() string {
 //   - If purl1 has qualifers, purl2 must have the same set of qualifiers to match.
 //   - Inversely, purl2 can have any number of qualifiers not found on purl1 and
 //     still match.
+//   - If purl1 has a subpath, purl2 must have the same subpath to match. A
+//     purl1 without a subpath matches any subpath in purl2.
 //   - If any of the purls is invalid, the function returns false.
 //
 // Purl version ranges are not supported yet but they will be in a future version
@@ -466,6 +468,10 @@ func PurlMatches(purl1, purl2 string) bool {
 	}
 
 	if p1.Version != p2.Version && p1.Version != "" && p2.Version != "" {
+		return false
+	}
+
+	if p1.Subpath != "" && p1.Subpath != p2.Subpath {
 		return false
 	}
 
