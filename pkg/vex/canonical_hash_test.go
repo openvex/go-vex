@@ -5,6 +5,7 @@ package vex
 
 import (
 	"fmt"
+	"slices"
 	"testing"
 	"time"
 
@@ -15,7 +16,8 @@ import (
 // CanonicalHash: doc metadata, statement timestamps (present and inherited),
 // vulnerability aliases, multiple products with hashes, identifiers and
 // subcomponents. The first product carries several hashes and identifiers so
-// the fixture also pins the ordering of those two maps.
+// the fixture also pins the ordering of those two maps, and its subcomponents
+// are listed out of order so that the hash pins their ordering too.
 func canonicalHashFixture(n int) *Document {
 	docTS := time.Date(2024, 3, 1, 12, 0, 0, 0, time.UTC)
 	doc := &Document{
@@ -77,8 +79,8 @@ func TestCanonicalHashFixture(t *testing.T) {
 		want string
 	}{
 		{"empty", 0, "2ceca891f56cc74b5c8b10e59d0cb0eec2863c14bd6d3dc1e8d5257c8892a44c"},
-		{"one", 1, "59a72080a4c3da8c0f5d288ca88d9982b83fb07428c178a3ee3673ea0458f176"},
-		{"many", 7, "63c0308a20a58205b89063c4cfa30eb8f7f2e6bd501736f56c6c578df240578d"},
+		{"one", 1, "daf57b306f5d6e89b1da8c953f29d48cb600a66514931da4213832fbde8c51aa"},
+		{"many", 7, "650f9773dc113fea55189fb859db9733a65c14583d8f3c3de51055259e27b0b3"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -138,4 +140,66 @@ func BenchmarkCanonicalHash(b *testing.B) {
 			}
 		})
 	}
+}
+
+// A product's subcomponents name the parts of it that the statement is about,
+// so the list is a set and the order it is written in carries no meaning.
+// Reordering the products of a statement already leaves the hash alone; the
+// subcomponents of a product should behave the same way.
+func TestCanonicalHashComponentListOrder(t *testing.T) {
+	t.Parallel()
+
+	hashOf := func(t *testing.T, prepare func(*Document)) string {
+		t.Helper()
+		doc := canonicalHashFixture(3)
+		prepare(doc)
+		got, err := doc.CanonicalHash()
+		require.NoError(t, err)
+		return got
+	}
+
+	base := hashOf(t, func(*Document) {})
+
+	t.Run("products reordered", func(t *testing.T) {
+		t.Parallel()
+		got := hashOf(t, func(doc *Document) {
+			for i := range doc.Statements {
+				slices.Reverse(doc.Statements[i].Products)
+			}
+		})
+		require.Equal(t, base, got)
+	})
+
+	t.Run("subcomponents reordered", func(t *testing.T) {
+		t.Parallel()
+		got := hashOf(t, func(doc *Document) {
+			for i := range doc.Statements {
+				for j := range doc.Statements[i].Products {
+					slices.Reverse(doc.Statements[i].Products[j].Subcomponents)
+				}
+			}
+		})
+		require.Equal(t, base, got)
+	})
+
+	t.Run("a different subcomponent still changes the hash", func(t *testing.T) {
+		t.Parallel()
+		got := hashOf(t, func(doc *Document) {
+			doc.Statements[0].Products[0].Subcomponents[0].ID = "pkg:apk/wolfi/libother@2.0"
+		})
+		require.NotEqual(t, base, got)
+	})
+
+	t.Run("moving a subcomponent to another product changes the hash", func(t *testing.T) {
+		t.Parallel()
+		got := hashOf(t, func(doc *Document) {
+			for i := range doc.Statements {
+				products := doc.Statements[i].Products
+				moved := products[0].Subcomponents[0]
+				products[0].Subcomponents = products[0].Subcomponents[1:]
+				products[1].Subcomponents = append(products[1].Subcomponents, moved)
+			}
+		})
+		require.NotEqual(t, base, got)
+	})
 }
