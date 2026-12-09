@@ -376,6 +376,16 @@ func (r *Result) checkMetadata(doc *vex.Document, raw map[string]any) {
 		r.errorf(CheckVersion, fieldVersion, "document version must be 1 or greater, it is %d", doc.Version)
 	}
 
+	// The origin of Unix time is what a document that had no timestamp is
+	// written with.
+	if doc.Timestamp != nil && doc.Timestamp.Equal(vex.UnsetTimestamp) {
+		r.warnf(
+			CheckTimestamp, fieldTimestamp,
+			"the document timestamp is %s, the date written when a document has none",
+			vex.UnsetTimestamp.Format(time.RFC3339),
+		)
+	}
+
 	if doc.Timestamp != nil && doc.LastUpdated != nil && doc.LastUpdated.Before(*doc.Timestamp) {
 		r.errorf(
 			CheckTimestamp, "last_updated",

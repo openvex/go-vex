@@ -130,3 +130,25 @@ Running this example renders the following simple VEX document:
   ]
 }
 ```
+
+## Documents Without a Timestamp
+
+The OpenVEX specification requires documents to have a `timestamp`. Documents
+created with `vex.New()` get the current time. When a document has none (its
+`Timestamp` is `nil`), go-vex writes it with the origin of Unix time,
+`1970-01-01T00:00:00Z` (`vex.UnsetTimestamp`):
+
+- The output is valid and can be parsed again.
+- The output is the same on every run, the current time would make it differ.
+- It is the earliest date in use, so when looking for the latest statement
+  about a product, those of an undated document lose to any dated one.
+
+Writing does not modify the document in memory, and statements with no
+timestamp of their own are still written without one. A document read back
+carries that date as its timestamp, and the validator (`pkg/validate`) warns
+about documents dated at the origin of Unix time, as it most likely means
+their timestamp was never set. A document read with no `timestamp` field at
+all is still an error for the validator.
+
+This behavior is a pilot: a later release may refuse to write documents with
+no timestamp. Set the timestamp of the documents you write.
