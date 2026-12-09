@@ -3,11 +3,11 @@ module github.com/openvex/go-vex
 go 1.25.9
 
 require (
-	github.com/carabiner-dev/attestation v0.2.1
 	github.com/google/go-cmp v0.7.0
 	github.com/in-toto/attestation v1.2.0
 	github.com/owenrumney/go-sarif v1.1.1
 	github.com/package-url/packageurl-go v0.1.7
+	github.com/policylabs/attestation v0.3.1
 	github.com/stretchr/testify v1.12.1
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1

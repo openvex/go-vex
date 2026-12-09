@@ -9,8 +9,8 @@ import (
 	"io"
 	"log/slog"
 
-	cattestation "github.com/carabiner-dev/attestation"
 	intoto "github.com/in-toto/attestation/go/v1"
+	cattestation "github.com/policylabs/attestation"
 	"google.golang.org/protobuf/encoding/protojson"
 
 	"github.com/openvex/go-vex/pkg/vex"
