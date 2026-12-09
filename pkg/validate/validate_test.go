@@ -327,6 +327,16 @@ func TestDocumentMetadata(t *testing.T) {
 			want: []expected{{SeverityError, CheckVersion, "version"}},
 		},
 		{
+			name: "the origin of unix time is the date of documents written without one",
+			doc:  replace(t, `"timestamp": "2023-12-04T21:55:19Z"`, `"timestamp": "1970-01-01T00:00:00Z"`),
+			want: []expected{{SeverityWarning, CheckTimestamp, "timestamp"}},
+		},
+		{
+			name: "the origin of unix time in another timezone",
+			doc:  replace(t, `"timestamp": "2023-12-04T21:55:19Z"`, `"timestamp": "1970-01-01T01:00:00+01:00"`),
+			want: []expected{{SeverityWarning, CheckTimestamp, "timestamp"}},
+		},
+		{
 			name: "last_updated cannot precede the timestamp",
 			doc:  replace(t, `"version": 1`, `"version": 1, "last_updated": "2022-01-01T00:00:00Z"`),
 			want: []expected{{SeverityError, CheckTimestamp, "last_updated"}},

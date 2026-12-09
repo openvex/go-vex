@@ -85,7 +85,9 @@ type Metadata struct {
 	// AuthorRole describes the role of the document Author.
 	AuthorRole string `json:"role,omitempty"`
 
-	// Timestamp defines the time at which the document was issued.
+	// Timestamp defines the time at which the document was issued. The
+	// specification requires it: a document without one is written with
+	// UnsetTimestamp in its place, see MarshalJSON.
 	Timestamp *time.Time `json:"timestamp"`
 
 	// LastUpdated marks the time when the document had its last update. When the
@@ -132,6 +134,7 @@ func New() Document {
 }
 
 // ToJSON serializes the VEX document to JSON and writes it to the passed writer.
+// A document with no timestamp is written with UnsetTimestamp, see MarshalJSON.
 func (vexDoc *Document) ToJSON(w io.Writer) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
@@ -143,12 +146,30 @@ func (vexDoc *Document) ToJSON(w io.Writer) error {
 	return nil
 }
 
+// UnsetTimestamp is the timestamp written to documents that have none: the
+// origin of Unix time, 1970-01-01T00:00:00Z.
+//
+// The specification requires documents to have a timestamp. Writing a fixed
+// date keeps the output valid and the same on every run, which the current
+// time would not. As the earliest date in use, the statements of a document
+// carrying it lose to those of any dated document when the latest statement
+// is looked for, as befits data of unknown date.
+//
+// This is a pilot. A later release may refuse to write a document without a
+// timestamp, set one in the documents you write.
+var UnsetTimestamp = time.Unix(0, 0).UTC()
+
 // MarshalJSON the document object overrides its marshaling function to normalize
 // the timezones in all dates to Zulu.
+//
+// A document with no timestamp is written with UnsetTimestamp, as documents
+// are required to have one. The document itself is not modified. When read
+// back, such a document has UnsetTimestamp as its timestamp.
 func (vexDoc *Document) MarshalJSON() ([]byte, error) {
 	type alias Document
-	var ts, lu string
+	var lu string
 
+	ts := UnsetTimestamp.Format(time.RFC3339)
 	if vexDoc.Timestamp != nil {
 		ts = vexDoc.Timestamp.UTC().Format(time.RFC3339)
 	}

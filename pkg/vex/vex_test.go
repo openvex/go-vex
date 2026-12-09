@@ -4,6 +4,7 @@
 package vex
 
 import (
+	"bytes"
 	"testing"
 	"time"
 
@@ -495,4 +496,55 @@ func TestStatementsByVulnerabilityNilTimestamp(t *testing.T) {
 	})
 	require.Len(t, statements, 1)
 	require.True(t, statements[0].Vulnerability.Matches("CVE-2024-9999"))
+}
+
+func TestMarshalUnsetTimestamp(t *testing.T) {
+	require.Equal(t, "1970-01-01T00:00:00Z", UnsetTimestamp.Format(time.RFC3339))
+
+	newDoc := func() *Document {
+		doc := New()
+		doc.ID = "https://example.com/vex/test"
+		doc.Author = "test"
+		doc.Timestamp = nil
+		doc.Statements = []Statement{{
+			Vulnerability: Vulnerability{Name: "CVE-2024-9999"},
+			Products:      []Product{{Component: Component{ID: "pkg:golang/example.com/x@1.0"}}},
+			Status:        StatusFixed,
+		}}
+		return &doc
+	}
+
+	// A document with no timestamp is written with the origin of Unix time
+	doc := newDoc()
+	var first bytes.Buffer
+	require.NoError(t, doc.ToJSON(&first))
+	require.Contains(t, first.String(), `"timestamp": "1970-01-01T00:00:00Z"`)
+
+	// Writing does not change the document, nor its statements
+	require.Nil(t, doc.Timestamp)
+	require.Nil(t, doc.Statements[0].Timestamp)
+	require.NotContains(t, first.String(), `"last_updated"`)
+
+	// The output is the same on every run
+	var second bytes.Buffer
+	require.NoError(t, newDoc().ToJSON(&second))
+	require.Equal(t, first.String(), second.String())
+
+	// It parses back, with the date it was written with, and stays the
+	// same from then on
+	parsed, err := Parse(first.Bytes())
+	require.NoError(t, err)
+	require.NotNil(t, parsed.Timestamp)
+	require.True(t, parsed.Timestamp.Equal(UnsetTimestamp))
+
+	var third bytes.Buffer
+	require.NoError(t, parsed.ToJSON(&third))
+	require.Equal(t, first.String(), third.String())
+
+	// A document with a timestamp keeps it
+	now := time.Date(2026, 1, 15, 10, 0, 0, 0, time.FixedZone("CST", -6*3600))
+	doc.Timestamp = &now
+	var dated bytes.Buffer
+	require.NoError(t, doc.ToJSON(&dated))
+	require.Contains(t, dated.String(), `"timestamp": "2026-01-15T16:00:00Z"`)
 }
