@@ -278,8 +278,8 @@ func (vexDoc *Document) CanonicalHash() (string, error) {
 	SortStatements(stmts, *vexDoc.Timestamp)
 
 	// 5. Now add the data from each statement
-	var prod strings.Builder
-	var prods []string
+	var prod, sub strings.Builder
+	var prods, subs []string
 	for i := range stmts {
 		s := &stmts[i]
 		// 5a. Vulnerability
@@ -302,8 +302,20 @@ func (vexDoc *Document) CanonicalHash() (string, error) {
 			p := &s.Products[j]
 			prod.Reset()
 			writeComponentCString(&prod, &p.Component)
+			// A product's subcomponents name the parts of it the statement
+			// is about, so the list is a set and its fragments are sorted
+			// for the same reason the product fragments are: writing the
+			// same subcomponents in another order says the same thing and
+			// has to hash the same.
+			subs = subs[:0]
 			for k := range p.Subcomponents {
-				writeComponentCString(&prod, &p.Subcomponents[k].Component)
+				sub.Reset()
+				writeComponentCString(&sub, &p.Subcomponents[k].Component)
+				subs = append(subs, sub.String())
+			}
+			slices.Sort(subs)
+			for _, scs := range subs {
+				prod.WriteString(scs)
 			}
 			prods = append(prods, prod.String())
 		}
