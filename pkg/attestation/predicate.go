@@ -8,7 +8,7 @@ import (
 	"errors"
 	"fmt"
 
-	cattestation "github.com/carabiner-dev/attestation"
+	cattestation "github.com/policylabs/attestation"
 
 	"github.com/openvex/go-vex/pkg/vex"
 )
