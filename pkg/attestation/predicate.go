@@ -13,7 +13,38 @@ import (
 	"github.com/openvex/go-vex/pkg/vex"
 )
 
+// PredicateType is the type of the attestations of OpenVEX documents: the
+// context locator of the version of the specification the document is
+// written in. It is the type written to new attestations.
 var PredicateType cattestation.PredicateType = "https://openvex.dev/ns/v0.2.0"
+
+// PredicateTypeUnversioned is the type of OpenVEX attestations without a
+// version of the specification. Attestations are found with it in the wild:
+// it is read as PredicateType but never written.
+//
+// Note that this is about the predicate type of an attestation. In the
+// @context of a document, the unversioned locator has another meaning.
+var PredicateTypeUnversioned cattestation.PredicateType = vex.TypeURI
+
+// PredicateTypes are the predicate types of OpenVEX attestations, the ones
+// to look for when searching for them.
+var PredicateTypes = []cattestation.PredicateType{
+	PredicateType,
+	PredicateTypeUnversioned,
+}
+
+// NormalizePredicateType returns the official predicate type a predicate
+// type of an OpenVEX attestation stands for: PredicateType for itself and
+// for the unversioned type. The bool is false when the type is not one of
+// an OpenVEX attestation.
+func NormalizePredicateType(t cattestation.PredicateType) (cattestation.PredicateType, bool) {
+	switch t {
+	case PredicateType, PredicateTypeUnversioned:
+		return PredicateType, true
+	default:
+		return "", false
+	}
+}
 
 var _ cattestation.Predicate = (*Predicate)(nil)
 
@@ -44,6 +75,10 @@ func (p *Predicate) GetType() cattestation.PredicateType {
 func (p *Predicate) SetType(t cattestation.PredicateType) error {
 	if p.Context == "" {
 		return errors.New("vex document has empty context")
+	}
+	// The unversioned type stands for the versioned one
+	if normalized, ok := NormalizePredicateType(t); ok {
+		t = normalized
 	}
 	if p.Context != string(t) {
 		return fmt.Errorf("unable to set predicate type, document is %s", p.Context)

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	intoto "github.com/in-toto/attestation/go/v1"
+	cattestation "github.com/policylabs/attestation"
 	"github.com/stretchr/testify/require"
 
 	"github.com/openvex/go-vex/pkg/vex"
@@ -96,9 +97,50 @@ func TestPredicateSetType(t *testing.T) {
 	err := pred.SetType(PredicateType)
 	require.NoError(t, err)
 
+	// The unversioned type stands for the current one
+	require.NoError(t, pred.SetType(PredicateTypeUnversioned))
+	require.Equal(t, PredicateType, pred.GetType())
+
 	// Setting a different type should fail
 	err = pred.SetType("https://example.com/wrong")
 	require.Error(t, err)
+	require.Error(t, pred.SetType("https://openvex.dev/ns/v0.0.1"))
+}
+
+func TestNormalizePredicateType(t *testing.T) {
+	// The official type is the context locator of the current spec version
+	require.Equal(t, vex.ContextLocator(), string(PredicateType))
+	require.Equal(t, vex.TypeURI, string(PredicateTypeUnversioned))
+	require.Contains(t, PredicateTypes, PredicateType)
+	require.Contains(t, PredicateTypes, PredicateTypeUnversioned)
+
+	for _, tc := range []struct {
+		name   string
+		input  string
+		expect string
+		ok     bool
+	}{
+		{"official", "https://openvex.dev/ns/v0.2.0", "https://openvex.dev/ns/v0.2.0", true},
+		{"unversioned", "https://openvex.dev/ns", "https://openvex.dev/ns/v0.2.0", true},
+		{"trailing-slash", "https://openvex.dev/ns/", "", false},
+		{"other-version", "https://openvex.dev/ns/v0.0.1", "", false},
+		{"at-version", "https://openvex.dev/ns@v0.2.0", "", false},
+		{"other", "https://slsa.dev/provenance/v1", "", false},
+		{"empty", "", "", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := NormalizePredicateType(cattestation.PredicateType(tc.input))
+			require.Equal(t, tc.ok, ok)
+			require.Equal(t, tc.expect, string(got))
+		})
+	}
+
+	// Every accepted type normalizes to the official one
+	for _, pt := range PredicateTypes {
+		got, ok := NormalizePredicateType(pt)
+		require.True(t, ok)
+		require.Equal(t, PredicateType, got)
+	}
 }
 
 func TestAttestationMarshalJSON(t *testing.T) {
