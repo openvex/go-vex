@@ -307,8 +307,8 @@ func (branch *ProductBranch) FindFirstProduct() string {
 	}
 
 	// Recursively search for the first product	identifier
-	for _, b := range branch.Branches {
-		if p := b.FindFirstProduct(); p != "" {
+	for i := range branch.Branches {
+		if p := branch.Branches[i].FindFirstProduct(); p != "" {
 			return p
 		}
 	}
@@ -330,8 +330,8 @@ func (branch *ProductBranch) FindFirstProductName() string {
 	}
 
 	// Recursively search for the first product	identifier
-	for _, b := range branch.Branches {
-		if p := b.FindFirstProductName(); p != "" {
+	for i := range branch.Branches {
+		if p := branch.Branches[i].FindFirstProductName(); p != "" {
 			return p
 		}
 	}
@@ -352,8 +352,8 @@ func (branch *ProductBranch) FindProductIdentifier(helperType, helperValue strin
 	}
 
 	// Recursively search for the first identifier
-	for _, b := range branch.Branches {
-		if p := b.FindProductIdentifier(helperType, helperValue); p != nil {
+	for i := range branch.Branches {
+		if p := branch.Branches[i].FindProductIdentifier(helperType, helperValue); p != nil {
 			return p
 		}
 	}
@@ -397,8 +397,8 @@ func (pl *ProductList) Add(p Product) {
 func (branch *ProductBranch) ListProducts() ProductList {
 	list := ProductList{}
 	list.Add(branch.Product)
-	for _, b := range branch.Branches {
-		for _, p := range b.ListProducts() {
+	for i := range branch.Branches {
+		for _, p := range branch.Branches[i].ListProducts() {
 			list.Add(p)
 		}
 	}
@@ -410,8 +410,8 @@ func (branch *ProductBranch) ListProducts() ProductList {
 
 func (csafDoc *Document) ListProducts() ProductList {
 	prods := ProductList{}
-	for _, b := range csafDoc.ProductTree.Branches {
-		brachProds := b.ListProducts()
+	for i := range csafDoc.ProductTree.Branches {
+		brachProds := csafDoc.ProductTree.Branches[i].ListProducts()
 		for _, sp := range brachProds {
 			prods.Add(sp)
 		}
