@@ -46,3 +46,14 @@ test:
 test-cover:
 	go test -v -coverprofile=coverage.out ./...
 	go tool cover -html=coverage.out -o coverage.html
+
+# Go can fuzz only one target at a time, so each one runs for FUZZTIME.
+# Their seed corpora already run as regular tests in `make test`.
+FUZZTIME ?= 30s
+
+.PHONY: fuzz
+fuzz:
+	go test ./pkg/vex -run='^$$' -fuzz='^FuzzParse$$' -fuzztime=$(FUZZTIME)
+	go test ./pkg/vex -run='^$$' -fuzz='^FuzzOpen$$' -fuzztime=$(FUZZTIME)
+	go test ./pkg/validate -run='^$$' -fuzz='^FuzzBytes$$' -fuzztime=$(FUZZTIME)
+	go test ./pkg/csaf -run='^$$' -fuzz='^FuzzDecode$$' -fuzztime=$(FUZZTIME)
