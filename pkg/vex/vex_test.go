@@ -334,6 +334,26 @@ func TestPurlMatches(t *testing.T) {
 			"pkg:oci/curl@sha256:47fed8868b46b060efb8699dc40e981a0c785650223e03602d8c4493fc75b68c?arch=arm64&os=linux",
 			false,
 		},
+		"same subpath": {
+			"pkg:golang/k8s.io/kubernetes@1.28.0#staging/src/k8s.io/client-go",
+			"pkg:golang/k8s.io/kubernetes@1.28.0#staging/src/k8s.io/client-go",
+			true,
+		},
+		"different subpath": {
+			"pkg:golang/k8s.io/kubernetes@1.28.0#staging/src/k8s.io/client-go",
+			"pkg:golang/k8s.io/kubernetes@1.28.0#cmd/kube-apiserver",
+			false,
+		},
+		"p2 no subpath": {
+			"pkg:golang/k8s.io/kubernetes@1.28.0#staging/src/k8s.io/client-go",
+			"pkg:golang/k8s.io/kubernetes@1.28.0",
+			false,
+		},
+		"p1 no subpath": {
+			"pkg:golang/k8s.io/kubernetes@1.28.0",
+			"pkg:golang/k8s.io/kubernetes@1.28.0#cmd/kube-apiserver",
+			true,
+		},
 		"p2 more qualifiers": {
 			"pkg:apk/wolfi/curl@8.1.2-r0?arch=x86_64",
 			"pkg:apk/wolfi/curl@8.1.2-r0?arch=x86_64&os=linux",
