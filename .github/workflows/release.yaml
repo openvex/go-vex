@@ -18,6 +18,9 @@ jobs:
     permissions:
       contents: write # needed to write releases
 
+    outputs:
+      tag_name: ${{ steps.tag.outputs.tag_name }}
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -48,3 +51,41 @@ jobs:
         with:
           assets: "/tmp/${{github.event.repository.name}}-${{ steps.tag.outputs.tag_name }}.spdx.json"
           sbom: false
+
+  # Assemble the VEX data of the release: the statements of the triage in
+  # openvex/.vexflow that apply to the released commit, in an attestation
+  # signed by the reusable workflow. go-vex is a library and releases no
+  # binaries, so the commit is the only subject.
+  vex:
+    needs: release
+    permissions:
+      contents: read # Clone the repository to scan it
+      id-token: write # Sign the VEX attestation with sigstore
+    uses: openvex/actions/.github/workflows/assemble.yaml@78e93327b0cd091c5159555b30496da487a1f6f5 # main, no release yet
+    with:
+      triage-repository: openvex/.vexflow
+
+  # Publish the VEX attestation to the release. A job of its own: the job
+  # that signs the attestation cannot write to the repository.
+  publish-vex:
+    name: publish the VEX attestation
+    needs: [release, vex]
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write # Upload the attestation to the release
+
+    steps:
+      - name: Download the VEX attestation
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.vex.outputs.artifact-name }}
+
+      - name: Publish the VEX attestation to release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG_NAME: ${{ needs.release.outputs.tag_name }}
+        run: |
+          gh release upload "${TAG_NAME}" openvex.sigstore.json
