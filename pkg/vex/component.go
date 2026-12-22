@@ -51,7 +51,7 @@ func (c *Component) Matches(identifier string) bool {
 	}
 
 	for t, id := range c.Identifiers {
-		if id == identifier {
+		if identifier != "" && id == identifier {
 			return true
 		}
 
@@ -63,7 +63,7 @@ func (c *Component) Matches(identifier string) bool {
 	}
 
 	for _, hashVal := range c.Hashes {
-		if hashVal == Hash(identifier) {
+		if identifier != "" && hashVal == Hash(identifier) {
 			return true
 		}
 	}
