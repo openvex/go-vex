@@ -4,6 +4,7 @@
 package csaf
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -224,6 +225,47 @@ type Product struct {
 	Name                 string            `json:"name"`
 	ID                   string            `json:"product_id"`
 	IdentificationHelper map[string]string `json:"product_identification_helper"`
+}
+
+// UnmarshalJSON decodes a CSAF Product while preserving string entries in
+// IdentificationHelper (such as purl and cpe) and skipping non-string helper
+// values allowed by CSAF 2.0 (model_numbers, serial_numbers, skus, hashes,
+// sbom_urls, and x_generic_uris).
+func (p *Product) UnmarshalJSON(data []byte) error {
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		return nil
+	}
+	var raw struct {
+		Name                 string                     `json:"name"`
+		ID                   string                     `json:"product_id"`
+		IdentificationHelper map[string]json.RawMessage `json:"product_identification_helper"`
+	}
+	if err := json.Unmarshal(data, &raw); err != nil {
+		return err
+	}
+	p.Name = raw.Name
+	p.ID = raw.ID
+	if raw.IdentificationHelper == nil {
+		p.IdentificationHelper = nil
+		return nil
+	}
+	helpers := make(map[string]string, len(raw.IdentificationHelper))
+	for k, v := range raw.IdentificationHelper {
+		trimmed := bytes.TrimSpace(v)
+		if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+			continue
+		}
+		if trimmed[0] == '[' || trimmed[0] == '{' {
+			continue
+		}
+		var s string
+		if err := json.Unmarshal(trimmed, &s); err != nil {
+			return fmt.Errorf("product_identification_helper[%q]: %w", k, err)
+		}
+		helpers[k] = s
+	}
+	p.IdentificationHelper = helpers
+	return nil
 }
 
 // Score contains score information tied to the listed products.
