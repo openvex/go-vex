@@ -98,6 +98,20 @@ func TestOpenCSAFFullProductNames(t *testing.T) {
 	require.Equal(t, StatusAffected, byProduct["CSAFPID-0002"].Status)
 }
 
+func TestOpenCSAFProductWithoutIdentificationHelper(t *testing.T) {
+	doc, err := Open("testdata/csaf-no-helper.json")
+	require.NoError(t, err)
+	require.Len(t, doc.Statements, 2)
+
+	byProduct := map[string]Statement{}
+	for _, s := range doc.Statements {
+		require.Len(t, s.Products, 1)
+		byProduct[s.Products[0].ID] = s
+	}
+	require.Equal(t, StatusNotAffected, byProduct["CSAFPID-0001"].Status)
+	require.Equal(t, StatusAffected, byProduct["CSAFPID-0002"].Status)
+}
+
 func TestOpen(t *testing.T) {
 	for m, tc := range map[string]struct {
 		path      string

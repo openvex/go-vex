@@ -159,6 +159,13 @@ func OpenCSAF(path string, products []string) (*Document, error) {
 			}
 		}
 
+		// Register the product by its ID so that statements referencing it
+		// are emitted. A CSAF product is valid with only a product_id; the
+		// identification helpers are optional, so membership must not depend
+		// on them, otherwise a product carrying no helper is silently dropped.
+		if sp.ID != "" {
+			productDict[sp.ID] = sp.ID
+		}
 		for _, h := range sp.IdentificationHelper {
 			productDict[sp.ID] = h
 		}
