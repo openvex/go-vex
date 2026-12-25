@@ -26,7 +26,7 @@ jobs:
       id-token: write # needed for keyless signing
       contents: read
       actions: read # needed to download the SLSA source provenance
-    uses: policylabs/actions/.github/workflows/osps-baseline.yaml@7eceae2298cffde14c0d2f24d26ffc63ce67be92 # main
+    uses: policylabs/actions/.github/workflows/osps-baseline.yaml@0314f53f42c5cc66adc5a0679972498d38614fb9 # main
     with:
       branch: main
       slsa-source-workflow: SLSA Source
