@@ -369,8 +369,10 @@ func (branch *ProductBranch) FindProductIdentifier(helperType, helperValue strin
 
 type ProductList []Product
 
-// Add adds a product to the product list if its not there, matching id and
-// software identifiers.
+// Add adds a product to the product list if it is not already present. When both
+// products have non-empty IDs, deduplication matches strictly on ID so distinct
+// CSAF products sharing an identification helper (such as the same CPE) are kept.
+// When either product lacks an ID, deduplication falls back to shared helpers.
 func (pl *ProductList) Add(p Product) {
 	if p.ID == "" && len(p.IdentificationHelper) == 0 {
 		return
@@ -381,8 +383,11 @@ func (pl *ProductList) Add(p Product) {
 		helpers[ih] = struct{}{}
 	}
 	for _, tp := range *pl {
-		if tp.ID == p.ID {
-			return
+		if tp.ID != "" && p.ID != "" {
+			if tp.ID == p.ID {
+				return
+			}
+			continue
 		}
 		for _, idhelper := range tp.IdentificationHelper {
 			if _, ok := helpers[idhelper]; ok {

@@ -121,3 +121,38 @@ func TestFullProductNames(t *testing.T) {
 	require.Len(t, doc.ListProducts(), 1)
 	require.Len(t, doc.ProductTree.ListProducts(), 1)
 }
+
+func TestProductListAddSharedHelper(t *testing.T) {
+	sharedCPE := "cpe:/a:ffmpeg:ffmpeg:6.1n"
+	list := ProductList{}
+	list.Add(Product{
+		ID:                   "T032393",
+		Name:                 "Open Source ffmpeg < 6.1n",
+		IdentificationHelper: map[string]string{"cpe": sharedCPE},
+	})
+	list.Add(Product{
+		ID:                   "T032394",
+		Name:                 "Open Source ffmpeg 6.1n",
+		IdentificationHelper: map[string]string{"cpe": sharedCPE},
+	})
+	// Duplicate ID is still skipped.
+	list.Add(Product{
+		ID:                   "T032393",
+		Name:                 "Duplicate",
+		IdentificationHelper: map[string]string{"cpe": "cpe:/a:other:other:1.0"},
+	})
+	require.Len(t, list, 2)
+	ids := map[string]bool{list[0].ID: true, list[1].ID: true}
+	require.True(t, ids["T032393"] && ids["T032394"])
+
+	// ID-less products still deduplicate on shared helpers and remain distinct otherwise.
+	idless := ProductList{}
+	idless.Add(Product{IdentificationHelper: map[string]string{"purl": "pkg:npm/a@1.0.0"}})
+	idless.Add(Product{IdentificationHelper: map[string]string{"purl": "pkg:npm/a@1.0.0"}})
+	idless.Add(Product{IdentificationHelper: map[string]string{"purl": "pkg:npm/b@1.0.0"}})
+	require.Len(t, idless, 2)
+
+	// An ID-less product sharing a helper with an identified product is deduplicated.
+	list.Add(Product{IdentificationHelper: map[string]string{"cpe": sharedCPE}})
+	require.Len(t, list, 2)
+}
