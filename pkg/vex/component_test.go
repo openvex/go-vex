@@ -79,3 +79,39 @@ func TestComponentMatches(t *testing.T) {
 		require.Equal(t, tc.mustMatch, tc.component.Matches(tc.identifier), "failed: %s", testCase)
 	}
 }
+
+func TestComponentMatchesEmptyIdentifier(t *testing.T) {
+	t.Run("empty identifier map value", func(t *testing.T) {
+		c := Component{
+			ID:          "pkg:deb/debian/curl@7.88.1",
+			Identifiers: map[IdentifierType]string{CPE23: ""},
+		}
+		if c.Matches("") {
+			t.Fatalf("Matches(\"\") returned true for component with empty identifier")
+		}
+	})
+
+	t.Run("empty hash map value", func(t *testing.T) {
+		c := Component{
+			ID:     "pkg:deb/debian/curl@7.88.1",
+			Hashes: map[Algorithm]Hash{SHA256: ""},
+		}
+		if c.Matches("") {
+			t.Fatalf("Matches(\"\") returned true for component with empty hash")
+		}
+	})
+
+	t.Run("non-empty matches still succeed", func(t *testing.T) {
+		c := Component{
+			ID:          "pkg:deb/debian/curl@7.88.1",
+			Identifiers: map[IdentifierType]string{CPE23: "cpe:2.3:a:haxx:curl:7.88.1:*:*:*:*:*:*:*"},
+			Hashes:      map[Algorithm]Hash{SHA256: "abc123"},
+		}
+		if !c.Matches("cpe:2.3:a:haxx:curl:7.88.1:*:*:*:*:*:*:*") {
+			t.Fatalf("expected CPE identifier match")
+		}
+		if !c.Matches("abc123") {
+			t.Fatalf("expected hash match")
+		}
+	})
+}
