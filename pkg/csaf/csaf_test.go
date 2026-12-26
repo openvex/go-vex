@@ -121,3 +121,54 @@ func TestFullProductNames(t *testing.T) {
 	require.Len(t, doc.ListProducts(), 1)
 	require.Len(t, doc.ProductTree.ListProducts(), 1)
 }
+
+func TestProductUnmarshalJSONMixedHelpers(t *testing.T) {
+	input := []byte(`{
+		"product_tree": {
+			"branches": [{
+				"category": "product_name",
+				"name": "PLC",
+				"product": {
+					"name": "Controller X",
+					"product_id": "CSAFPID-100",
+					"product_identification_helper": {
+						"cpe": "cpe:2.3:h:vendor:controller_x:*:*:*:*:*:*:*:*",
+						"purl": "pkg:generic/controller-x@1.0",
+						"model_numbers": ["CX-100", "CX-101"],
+						"serial_numbers": ["SN-1"],
+						"skus": ["SKU-9"],
+						"sbom_urls": ["https://example.invalid/sbom.json"],
+						"hashes": [{"filename": "fw.bin", "file_hashes": [{"algorithm": "sha256", "value": "deadbeef"}]}],
+						"x_generic_uris": [{"namespace": "urn:example", "uri": "https://example.invalid/id"}],
+						"optional_null": null
+					}
+				}
+			}]
+		}
+	}`)
+
+	doc := &Document{}
+	require.NoError(t, json.Unmarshal(input, doc))
+	prods := doc.ProductTree.ListProducts()
+	require.Len(t, prods, 1)
+	require.Equal(t, "CSAFPID-100", prods[0].ID)
+	require.Equal(t, map[string]string{
+		"cpe":  "cpe:2.3:h:vendor:controller_x:*:*:*:*:*:*:*:*",
+		"purl": "pkg:generic/controller-x@1.0",
+	}, prods[0].IdentificationHelper)
+
+	// Non-string scalar values remain decoding errors.
+	var bad Product
+	err := json.Unmarshal([]byte(`{"product_id":"P2","product_identification_helper":{"purl":123}}`), &bad)
+	require.ErrorContains(t, err, `product_identification_helper["purl"]`)
+
+	// JSON null leaves the receiver unchanged.
+	existing := Product{ID: "keep", IdentificationHelper: map[string]string{"purl": "pkg:npm/a@1.0.0"}}
+	require.NoError(t, json.Unmarshal([]byte("null"), &existing))
+	require.Equal(t, "keep", existing.ID)
+
+	// Omitted product_identification_helper clears stale map entries on reuse.
+	require.NoError(t, json.Unmarshal([]byte(`{"product_id":"new"}`), &existing))
+	require.Equal(t, "new", existing.ID)
+	require.Nil(t, existing.IdentificationHelper)
+}
