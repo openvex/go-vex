@@ -13,6 +13,7 @@ import (
 // New creates a new VEX index with the specified functions
 func New(funcs ...constructorFunc) (*StatementIndex, error) {
 	si := &StatementIndex{}
+	si.IndexStatements(nil)
 	for _, fn := range funcs {
 		if err := fn(si); err != nil {
 			return nil, err
@@ -30,7 +31,7 @@ func WithDocument(doc *vex.Document) constructorFunc {
 		for i := range doc.Statements {
 			statements = append(statements, &doc.Statements[i])
 		}
-		si.IndexStatements(statements)
+		si.addStatements(statements)
 		return nil
 	}
 }
@@ -38,7 +39,7 @@ func WithDocument(doc *vex.Document) constructorFunc {
 // WithStatements adds statements to a newly created index
 func WithStatements(statements []*vex.Statement) constructorFunc {
 	return func(si *StatementIndex) error {
-		si.IndexStatements(statements)
+		si.addStatements(statements)
 		return nil
 	}
 }
@@ -56,12 +57,18 @@ type StatementIndex struct {
 }
 
 // IndexStatements indexes all the passed statements by cataloguing the
-// fields in the product, vulnerability and subcomponents.
+// fields in the product, vulnerability and subcomponents. Any statements
+// indexed before are dropped.
 func (si *StatementIndex) IndexStatements(statements []*vex.Statement) {
 	si.vulnIndex = map[string][]*vex.Statement{}
 	si.prodIndex = map[string][]*vex.Statement{}
 	si.subIndex = map[string][]*vex.Statement{}
 
+	si.addStatements(statements)
+}
+
+// addStatements catalogs the statements, keeping those already in the index.
+func (si *StatementIndex) addStatements(statements []*vex.Statement) {
 	for _, s := range statements {
 		for _, p := range s.Products {
 			if p.ID != "" {

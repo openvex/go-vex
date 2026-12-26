@@ -147,3 +147,41 @@ func TestIndexStatements(t *testing.T) {
 		})
 	}
 }
+
+func TestNewAccumulatesStatements(t *testing.T) {
+	t.Parallel()
+	list := statementList(t)
+	first := &vex.Document{Statements: []vex.Statement{*list[0]}}
+	second := &vex.Document{Statements: []vex.Statement{*list[1]}}
+
+	for _, tc := range []struct {
+		name string
+		opts []constructorFunc
+	}{
+		{name: "documents", opts: []constructorFunc{WithDocument(first), WithDocument(second)}},
+		{name: "statements", opts: []constructorFunc{WithStatements(list[:1]), WithStatements(list[1:])}},
+		{name: "mixed", opts: []constructorFunc{WithDocument(first), WithStatements(list[1:])}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			si, err := New(tc.opts...)
+			require.NoError(t, err)
+
+			for _, name := range []string{"CVE-1234-56789", "CVE-9876-54321"} {
+				res := si.Matches(WithVulnerability(&vex.Vulnerability{Name: vex.VulnerabilityID(name)}))
+				require.Len(t, res, 1, name)
+			}
+		})
+	}
+}
+
+func TestIndexStatementsReplaces(t *testing.T) {
+	t.Parallel()
+	list := statementList(t)
+	si, err := New(WithStatements(list[:1]))
+	require.NoError(t, err)
+
+	si.IndexStatements(list[1:])
+	require.Empty(t, si.Matches(WithVulnerability(&vex.Vulnerability{Name: "CVE-1234-56789"})))
+	require.Len(t, si.Matches(WithVulnerability(&vex.Vulnerability{Name: "CVE-9876-54321"})), 1)
+}
