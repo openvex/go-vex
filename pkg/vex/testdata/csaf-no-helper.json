@@ -1,0 +1,62 @@
+{
+  "document": {
+    "category": "csaf_vex",
+    "csaf_version": "2.0",
+    "publisher": {
+      "category": "vendor",
+      "name": "Example",
+      "namespace": "https://example.com"
+    },
+    "title": "Product defined with a product_id but no identification helper",
+    "tracking": {
+      "current_release_date": "2026-09-01T00:00:00.000Z",
+      "id": "2026-EX-NOHELP-001",
+      "initial_release_date": "2026-09-01T00:00:00.000Z",
+      "revision_history": [
+        {
+          "date": "2026-09-01T00:00:00.000Z",
+          "number": "1",
+          "summary": "Initial release"
+        }
+      ],
+      "status": "final",
+      "version": "1"
+    }
+  },
+  "product_tree": {
+    "branches": [
+      {
+        "category": "product_version",
+        "name": "1.0.0",
+        "product": {
+          "name": "example-app 1.0.0",
+          "product_id": "CSAFPID-0001"
+        }
+      },
+      {
+        "category": "product_version",
+        "name": "1.2.5",
+        "product": {
+          "name": "example-lib 1.2.5",
+          "product_id": "CSAFPID-0002",
+          "product_identification_helper": {
+            "purl": "pkg:npm/example-lib@1.2.5"
+          }
+        }
+      }
+    ]
+  },
+  "vulnerabilities": [
+    {
+      "cve": "CVE-2021-44906",
+      "product_status": {
+        "known_not_affected": [
+          "CSAFPID-0001"
+        ],
+        "known_affected": [
+          "CSAFPID-0002"
+        ]
+      }
+    }
+  ]
+}
